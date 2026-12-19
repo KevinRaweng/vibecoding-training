@@ -18,8 +18,10 @@ npm run build    # production build into dist/
 
 ## Deployment
 
-The GitHub Actions workflow builds the app (`npm ci`, `npm run build`) and
-deploys `dist/` to Cloudflare Workers on pushes to `main` or when manually
+`wrangler deploy` builds the app first (`build.command` in `wrangler.jsonc`
+runs `npm run build`) and uploads `dist/`. This works both for Cloudflare's own
+Git builds (install with `npm ci`, deploy with `npx wrangler deploy`) and for
+the GitHub Actions workflow, which deploys on pushes to `main` or when manually
 triggered. Static files in `public/` (such as the earlier
 `kuching-map-wireframe.html`) are copied into `dist/` as-is.
 

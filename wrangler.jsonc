@@ -1,6 +1,11 @@
 {
   "name": "training",
   "compatibility_date": "2026-12-08",
+  // `wrangler deploy` runs this first, so Cloudflare's Git builds and the
+  // GitHub Actions workflow both deploy a fresh Vite build.
+  "build": {
+    "command": "npm run build"
+  },
   "assets": {
     // Built by `npm run build` (Vite); includes everything from public/.
     "directory": "./dist",
