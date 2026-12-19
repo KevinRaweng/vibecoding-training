@@ -8,7 +8,8 @@ import { categories, classify } from "../data/categories.js";
 import { SARAWAK_BOUNDS } from "../data/towns.js";
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
-const OVERPASS = "https://overpass-api.de/api/interpreter";
+// Public Overpass instances, tried in order if one is down or overloaded.
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 const CACHE_PREFIX = "kte:v1:";
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -34,11 +35,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function getJSON(url, options = {}) {
   const res = await fetch(url, { ...options, headers: { Accept: "application/json", ...(options.headers || {}) } });
-  if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
-  return res.json();
+  const host = new URL(url).host;
+  if (!res.ok) throw new Error(`${host} answered ${res.status}`);
+  // Overpass can answer 200 with an HTML error page when it is overloaded.
+  try {
+    return await res.json();
+  } catch {
+    throw new Error(`${host} sent an error page instead of data`);
+  }
 }
 
 const isPolygon = (g) => g && (g.type === "Polygon" || g.type === "MultiPolygon");
+// Only administrative or place areas count: a search can also match a single building.
+const isArea = (r) => isPolygon(r.geojson) && (r.category === "boundary" || r.category === "place");
 const inSarawak = (lat, lon) =>
   lat >= SARAWAK_BOUNDS.south && lat <= SARAWAK_BOUNDS.north && lon >= SARAWAK_BOUNDS.west && lon <= SARAWAK_BOUNDS.east;
 
@@ -77,7 +86,7 @@ export async function fetchBoundary(town, { signal } = {}) {
         `${NOMINATIM}/search?${common}&countrycodes=my&limit=5&q=${encodeURIComponent(q)}`,
         { signal }
       );
-      found = res.find((r) => isPolygon(r.geojson) && inSarawak(Number(r.lat), Number(r.lon)));
+      found = res.find((r) => isArea(r) && inSarawak(Number(r.lat), Number(r.lon)));
       if (found) break;
     }
   }
@@ -108,11 +117,18 @@ export async function fetchPlaces(town, boundary, { signal } = {}) {
   const cached = cacheGet(key);
   if (cached) return cached;
 
-  const data = await getJSON(OVERPASS, {
-    method: "POST",
-    body: new URLSearchParams({ data: overpassQuery(boundary.bbox) }),
-    signal,
-  });
+  const body = new URLSearchParams({ data: overpassQuery(boundary.bbox) });
+  let data, lastError;
+  for (const url of OVERPASS) {
+    try {
+      data = await getJSON(url, { method: "POST", body, signal });
+      break;
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      lastError = e;
+    }
+  }
+  if (!data) throw lastError;
 
   const places = [];
   for (const el of data.elements || []) {

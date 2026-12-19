@@ -11,7 +11,9 @@ export const towns = [
     type: "city",
     parent: "Kuching District",
     osm: {
-      relationId: null,
+      // Dewan Bandaraya Kuching Utara (Kuching North City Hall) local-authority
+      // boundary, confirmed on Nominatim on 2026-12-19.
+      relationId: 13087897,
       queries: [
         "Kuching Utara, Sarawak, Malaysia",
         "Kuching North, Sarawak, Malaysia",
