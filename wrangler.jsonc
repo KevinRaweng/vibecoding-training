@@ -1,7 +1,14 @@
 {
-  "name": "training",
+  "name": "vibecoding-training",
   "compatibility_date": "2026-12-08",
+  // `wrangler deploy` runs this first, so Cloudflare's Git builds and the
+  // GitHub Actions workflow both deploy a fresh Vite build.
+  "build": {
+    "command": "npm run build"
+  },
   "assets": {
-    "directory": "./public"
+    // Built by `npm run build` (Vite); includes everything from public/.
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
   }
 }
