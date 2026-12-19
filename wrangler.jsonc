@@ -2,6 +2,8 @@
   "name": "training",
   "compatibility_date": "2026-12-08",
   "assets": {
-    "directory": "./public"
+    // Built by `npm run build` (Vite); includes everything from public/.
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
   }
 }

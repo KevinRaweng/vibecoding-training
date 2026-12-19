@@ -1,11 +1,27 @@
 # vibecoding-training
 "Vibe Coding with Software Engineering Principles" repository
 
+## Kuching Town Explorer
+
+A React app (Vite, Tailwind CSS, daisyUI, Leaflet) for exploring maps of towns
+in Kuching. Kuching North (Petra Jaya) is wired to live OpenStreetMap data:
+
+- Boundary from Nominatim, places from the Overpass API, map tiles from OpenStreetMap
+- Results are cached in the browser for 7 days to respect the services' usage policies
+- Other towns are listed but not wired yet; add an `osm` entry in `src/data/towns.js`
+
+```bash
+npm install
+npm run dev      # local dev server
+npm run build    # production build into dist/
+```
+
 ## Deployment
 
-The GitHub Actions workflow deploys the static files in `public/` to Cloudflare
-Workers on pushes to `main` or when manually triggered. Add the site files to
-that directory before deploying; no build step is configured.
+The GitHub Actions workflow builds the app (`npm ci`, `npm run build`) and
+deploys `dist/` to Cloudflare Workers on pushes to `main` or when manually
+triggered. Static files in `public/` (such as the earlier
+`kuching-map-wireframe.html`) are copied into `dist/` as-is.
 
 The Worker name and static assets directory are configured in `wrangler.jsonc`.
 In the repository's Actions settings, set the `CLOUDFLARE_ACCOUNT_ID` and
