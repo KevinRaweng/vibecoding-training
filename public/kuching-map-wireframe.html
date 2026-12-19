@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kuching Town Maps — UI Wireframe</title>
+  <style>
+    /* Low-fidelity wireframe: greys only, one accent for selection and annotations */
+    :root {
+      --ink: #222;
+      --ink-2: #555;
+      --ink-3: #888;
+      --line: #c9c9c9;
+      --fill: #f1f1f1;
+      --fill-2: #e4e4e4;
+      --paper: #fff;
+      --bg: #fafafa;
+      --accent: #2f6fde;
+      --note: #e8590c;
+      --radius: 6px;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .doc-header { padding: 24px 32px 8px; max-width: 1440px; margin: 0 auto; }
+    .doc-header h1 { margin: 0 0 4px; font-size: 22px; }
+    .doc-header p { margin: 0; color: var(--ink-2); max-width: 80ch; }
+    .tag { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+           border: 1px dashed var(--ink-3); border-radius: 4px; padding: 1px 6px; color: var(--ink-2); margin-right: 6px; }
+
+    .frame-label { max-width: 1440px; margin: 24px auto 8px; padding: 0 32px; font-weight: 600; color: var(--ink-2); }
+
+    /* ---------- Desktop frame ---------- */
+    .frame { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+    .app { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+           display: grid; grid-template-rows: 56px 1fr 32px; height: 820px; }
+
+    .topbar { display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+    .logo { width: 120px; height: 28px; background: var(--fill-2); border-radius: 4px; display: grid; place-items: center;
+            font-size: 12px; color: var(--ink-2); }
+    .nav { display: flex; gap: 4px; }
+    .nav button { background: none; border: 0; padding: 8px 12px; border-radius: var(--radius); color: var(--ink-2); }
+    .nav button[aria-current="page"] { background: var(--fill); color: var(--ink); font-weight: 600; }
+    .search { flex: 1; max-width: 420px; margin-left: auto; position: relative; }
+    .search input { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 18px; padding: 0 14px 0 34px; background: var(--fill); }
+    .search::before { content: "⌕"; position: absolute; left: 13px; top: 7px; color: var(--ink-3); }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--fill-2); }
+
+    .body { display: grid; grid-template-columns: 280px 1fr 320px; min-height: 0; }
+
+    /* Sidebar */
+    .sidebar { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+    .sb-section { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .sb-section h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 14px; padding: 3px 10px; font-size: 12px; }
+    .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .town-list { list-style: none; margin: 0; padding: 6px 8px; overflow: auto; flex: 1; }
+    .town-list li button { width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; background: none;
+                           border: 0; border-radius: var(--radius); padding: 8px; }
+    .town-list li button:hover { background: var(--fill); }
+    .town-list li button[aria-selected="true"] { background: #eaf1fd; box-shadow: inset 3px 0 0 var(--accent); }
+    .thumb { width: 36px; height: 36px; border-radius: 4px; background: var(--fill-2); flex: none;
+             background-image: linear-gradient(135deg, transparent 47%, var(--line) 47% 53%, transparent 53%); }
+    .town-name { font-weight: 600; display: block; }
+    .town-meta { font-size: 12px; color: var(--ink-3); }
+
+    /* Map */
+    .map { position: relative; background: #eef0f2; min-height: 0; overflow: hidden; }
+    .map svg { width: 100%; height: 100%; display: block; }
+    .region { fill: #dfe2e5; stroke: #a9adb2; stroke-width: 1.5; cursor: pointer; transition: fill .15s; }
+    .region:hover { fill: #d2d6da; }
+    .region.selected { fill: #cfdffa; stroke: var(--accent); stroke-width: 2.5; }
+    .region-label { font-size: 12px; fill: var(--ink-2); pointer-events: none; font-weight: 600; }
+    .river { fill: none; stroke: #b8c4cf; stroke-width: 7; stroke-linecap: round; }
+    .sea { fill: #e3e8ec; }
+    .poi { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.5; }
+
+    .map-overlay { position: absolute; }
+    .layers { top: 12px; left: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; width: 190px; }
+    .layers h4 { margin: 0 0 6px; font-size: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+    .layers label { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 2px 0; }
+    .basemap { display: flex; gap: 4px; margin-top: 8px; }
+    .basemap button { flex: 1; border: 1px solid var(--line); background: var(--paper); border-radius: 4px; font-size: 11px; padding: 4px 0; }
+    .basemap button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+    .zoom { top: 12px; right: 12px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--paper); }
+    .zoom button { width: 36px; height: 36px; border: 0; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 18px; }
+    .zoom button:last-child { border-bottom: 0; font-size: 14px; }
+
+    .legend { bottom: 12px; left: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; font-size: 12px; display: flex; gap: 14px; align-items: center; }
+    .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; border: 1px solid #a9adb2; }
+    .scale { bottom: 12px; right: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; font-size: 11px; color: var(--ink-2); }
+    .scale i { display: block; width: 80px; height: 6px; border: 1px solid var(--ink-2); border-top: 0; margin-top: 2px; }
+    .schematic-note { bottom: 52px; left: 50%; transform: translateX(-50%); background: #fff8e6; border: 1px dashed #d9a400; color: #7a5b00; font-size: 12px; padding: 4px 10px; border-radius: 4px; }
+
+    /* Detail panel */
+    .detail { border-left: 1px solid var(--line); overflow: auto; }
+    .hero { height: 150px; background: var(--fill-2); display: grid; place-items: center; color: var(--ink-3); font-size: 12px;
+            background-image: linear-gradient(135deg, transparent 49.6%, var(--line) 49.6% 50.4%, transparent 50.4%),
+                              linear-gradient(45deg, transparent 49.6%, var(--line) 49.6% 50.4%, transparent 50.4%); }
+    .detail-inner { padding: 16px; }
+    .detail h2 { margin: 0; font-size: 20px; }
+    .breadcrumb { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 14px 0 12px; }
+    .tabs button { background: none; border: 0; padding: 8px 10px; color: var(--ink-2); border-bottom: 2px solid transparent; }
+    .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; }
+    .stat small { display: block; color: var(--ink-3); font-size: 11px; }
+    .stat b { font-size: 16px; }
+    .lines { margin: 12px 0; }
+    .lines span { display: block; height: 8px; background: var(--fill-2); border-radius: 4px; margin: 7px 0; }
+    .poi-list { list-style: none; padding: 0; margin: 0; }
+    .poi-list li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--fill-2); font-size: 13px; }
+    .poi-ico { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--ink-2); flex: none; }
+    .actions { display: flex; gap: 8px; margin-top: 14px; }
+    .btn { border: 1px solid var(--ink); background: var(--paper); border-radius: var(--radius); padding: 8px 12px; flex: 1; }
+    .btn.primary { background: var(--ink); color: #fff; }
+
+    .statusbar { border-top: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 0 16px; font-size: 12px; color: var(--ink-3); }
+    .statusbar span:last-child { margin-left: auto; }
+
+    /* Annotations */
+    .anno { position: absolute; z-index: 5; width: 22px; height: 22px; border-radius: 50%; background: var(--note); color: #fff;
+            font-size: 12px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 3px #fff; pointer-events: none; }
+    body.hide-notes .anno { display: none; }
+    .rel { position: relative; }
+
+    .toolbar { max-width: 1440px; margin: 12px auto 0; padding: 0 32px; display: flex; gap: 8px; }
+    .toolbar button { border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius); padding: 6px 12px; }
+
+    /* Notes + mobile */
+    .lower { max-width: 1440px; margin: 0 auto; padding: 0 32px 48px; display: grid; grid-template-columns: 1fr 360px; gap: 32px; align-items: start; }
+    .notes { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; }
+    .notes h2 { margin: 0 0 12px; font-size: 16px; }
+    .notes ol { margin: 0; padding-left: 0; list-style: none; counter-reset: n; }
+    .notes ol > li { counter-increment: n; padding: 8px 0 8px 34px; position: relative; border-bottom: 1px solid var(--fill-2); }
+    .notes ol > li::before { content: counter(n); position: absolute; left: 0; top: 8px; width: 22px; height: 22px; border-radius: 50%;
+                        background: var(--note); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+    .notes ol > li b { display: block; }
+    .notes h3 { font-size: 14px; margin: 20px 0 6px; }
+    .notes ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+
+    .phone { width: 360px; height: 740px; border: 10px solid #333; border-radius: 36px; background: var(--paper); overflow: hidden; position: relative;
+             display: grid; grid-template-rows: 52px 1fr; }
+    .m-top { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+    .m-top .search { max-width: none; margin: 0; }
+    .m-map { position: relative; background: #eef0f2; }
+    .m-map svg { width: 100%; height: 100%; }
+    .m-fab { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .m-fab span { width: 40px; height: 40px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; font-size: 14px; }
+    .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--line);
+             border-radius: 16px 16px 0 0; padding: 8px 16px 16px; box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+    .grabber { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 10px; }
+    .m-chips { display: flex; gap: 6px; overflow: hidden; margin-bottom: 10px; }
+
+    @media (max-width: 1100px) {
+      .body { grid-template-columns: 240px 1fr; }
+      .detail { display: none; }
+      .lower { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="doc-header">
+  <span class="tag">Wireframe · Lo-fi</span><span class="tag">v0.1</span>
+  <h1>Kuching Town Explorer — UI wireframe</h1>
+  <p>A map-first website for browsing the towns and areas of Kuching. Layout, hierarchy and interaction only.
+     Map shapes are schematic placeholders, not real boundaries, and every figure shown is a placeholder (“—”) to be filled from a verified data source.</p>
+</header>
+
+<div class="toolbar">
+  <button type="button" id="toggleNotes" aria-pressed="true">Hide annotations</button>
+</div>
+
+<div class="frame-label">Desktop · 1440 wide</div>
+<div class="frame">
+  <div class="app">
+
+    <!-- 1. Top bar -->
+    <div class="topbar rel">
+      <span class="anno" style="left:4px;top:4px">1</span>
+      <div class="logo">LOGO</div>
+      <nav class="nav" aria-label="Primary">
+        <button type="button" aria-current="page">Map</button>
+        <button type="button">Towns</button>
+        <button type="button">Compare</button>
+        <button type="button">About the data</button>
+      </nav>
+      <div class="search rel">
+        <span class="anno" style="right:-8px;top:-8px">2</span>
+        <input type="search" placeholder="Search a town, road or landmark…" aria-label="Search">
+      </div>
+      <div class="avatar" aria-hidden="true"></div>
+    </div>
+
+    <div class="body">
+
+      <!-- 3. Sidebar: filters + town list -->
+      <aside class="sidebar rel" aria-label="Towns">
+        <span class="anno" style="right:6px;top:6px">3</span>
+        <div class="sb-section">
+          <h3>Area</h3>
+          <div class="chips" id="areaChips">
+            <button class="chip" type="button" aria-pressed="true" data-area="all">All</button>
+            <button class="chip" type="button" aria-pressed="false" data-area="city">City</button>
+            <button class="chip" type="button" aria-pressed="false" data-area="suburb">Suburban</button>
+            <button class="chip" type="button" aria-pressed="false" data-area="outer">Outer district</button>
+          </div>
+        </div>
+        <div class="sb-section">
+          <h3>Sort</h3>
+          <select aria-label="Sort towns" style="width:100%;height:32px;border:1px solid var(--line);border-radius:6px;background:#fff">
+            <option>A–Z</option><option>Distance from city centre</option><option>Recently viewed</option>
+          </select>
+        </div>
+        <ul class="town-list" id="townList" role="listbox" aria-label="Town list"></ul>
+      </aside>
+
+      <!-- 4–8. Map canvas -->
+      <section class="map" aria-label="Map">
+        <svg id="map" viewBox="0 0 800 700" role="img" aria-label="Schematic map of Kuching towns">
+          <path class="sea" d="M0 0 H800 V120 C 650 150, 520 90, 400 130 C 280 165, 150 110, 0 150 Z"/>
+          <g id="regions"></g>
+          <path class="river" d="M90 560 C 200 520, 260 470, 340 440 S 470 400, 520 330 S 600 200, 640 120"/>
+          <text x="560" y="250" class="region-label" style="fill:#7d8a96;font-style:italic;font-weight:400">Sarawak River (schematic)</text>
+          <g id="pois"></g>
+        </svg>
+
+        <div class="map-overlay schematic-note">Schematic placeholder — swap for a real basemap (e.g. OpenStreetMap tiles)</div>
+
+        <div class="map-overlay layers">
+          <span class="anno" style="right:-8px;top:-8px">4</span>
+          <h4>Layers</h4>
+          <label><input type="checkbox" checked> Town boundaries</label>
+          <label><input type="checkbox" checked id="poiToggle"> Landmarks</label>
+          <label><input type="checkbox"> Roads</label>
+          <label><input type="checkbox"> Rivers &amp; water</label>
+          <label><input type="checkbox"> Public transport</label>
+          <div class="basemap" role="group" aria-label="Base map">
+            <button type="button" aria-pressed="true">Street</button>
+            <button type="button" aria-pressed="false">Satellite</button>
+            <button type="button" aria-pressed="false">Terrain</button>
+          </div>
+        </div>
+
+        <div class="map-overlay zoom" role="group" aria-label="Zoom">
+          <span class="anno" style="left:-30px;top:0">5</span>
+          <button type="button" aria-label="Zoom in">+</button>
+          <button type="button" aria-label="Zoom out">−</button>
+          <button type="button" aria-label="Locate me">◎</button>
+        </div>
+
+        <div class="map-overlay legend">
+          <span class="anno" style="left:-8px;top:-28px">6</span>
+          <span><i class="sw" style="background:#cfdffa;border-color:var(--accent)"></i>Selected</span>
+          <span><i class="sw" style="background:#dfe2e5"></i>Town area</span>
+          <span><i class="sw" style="background:#e3e8ec"></i>Sea</span>
+          <span><i class="sw" style="background:#fff;border-radius:50%"></i>Landmark</span>
+        </div>
+
+        <div class="map-overlay scale">Scale bar<i></i></div>
+      </section>
+
+      <!-- 7. Detail panel -->
+      <aside class="detail rel" aria-label="Town details">
+        <span class="anno" style="left:6px;top:6px">7</span>
+        <div class="hero">Town photo / aerial image</div>
+        <div class="detail-inner">
+          <div class="breadcrumb" id="dCrumb">Kuching Division › —</div>
+          <h2 id="dName">Select a town</h2>
+          <div class="tabs" role="tablist">
+            <button role="tab" type="button" aria-selected="true">Overview</button>
+            <button role="tab" type="button" aria-selected="false">Places</button>
+            <button role="tab" type="button" aria-selected="false">Getting there</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><small>Area (km²)</small><b>—</b></div>
+            <div class="stat"><small>Population</small><b>—</b></div>
+            <div class="stat"><small>Local authority</small><b>—</b></div>
+            <div class="stat"><small>Dist. to city centre</small><b>—</b></div>
+          </div>
+          <div class="lines" aria-hidden="true"><span style="width:96%"></span><span style="width:88%"></span><span style="width:70%"></span></div>
+          <h3 style="font-size:13px;margin:16px 0 4px">Places of interest</h3>
+          <ul class="poi-list">
+            <li><span class="poi-ico"></span>Landmark name<span style="margin-left:auto;color:var(--ink-3)">— km</span></li>
+            <li><span class="poi-ico"></span>Market / food spot<span style="margin-left:auto;color:var(--ink-3)">— km</span></li>
+            <li><span class="poi-ico"></span>Park / nature site<span style="margin-left:auto;color:var(--ink-3)">— km</span></li>
+          </ul>
+          <div class="actions rel">
+            <span class="anno" style="left:-10px;top:-10px">8</span>
+            <button class="btn primary" type="button">Get directions</button>
+            <button class="btn" type="button">Add to compare</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="statusbar">
+      <span>Map data: &lt;source &amp; licence&gt;</span>
+      <span>Last updated: &lt;date&gt;</span>
+      <span id="coords">Cursor: —</span>
+    </div>
+  </div>
+</div>
+
+<div class="frame-label">Annotations &amp; mobile · 360 wide</div>
+<div class="lower">
+  <section class="notes">
+    <h2>Annotations</h2>
+    <ol>
+      <li><b>Top bar</b>Logo, primary nav (Map, Towns, Compare, About the data). “About the data” builds trust: sources, licences, update dates.</li>
+      <li><b>Global search</b>Autocomplete across towns, roads and landmarks. Selecting a result flies the map to it and opens the detail panel.</li>
+      <li><b>Town list + filters</b>Filter by area type, sort by name or distance. Hover a row to highlight its shape on the map; click to select. Two-way sync with the map.</li>
+      <li><b>Layers panel</b>Toggle boundaries, landmarks, roads, water, transport. Base-map switch (street / satellite / terrain). Collapsible to free map space.</li>
+      <li><b>Map controls</b>Zoom in/out and “locate me” (asks for location permission only when tapped). Also support scroll, pinch and keyboard (+ / −, arrows).</li>
+      <li><b>Legend + scale</b>Always visible, bottom of map. Legend updates with the active layers.</li>
+      <li><b>Detail panel</b>Opens on selection. Hero image, breadcrumb (division › district › town), tabs for Overview / Places / Getting there, key stats as cards. Empty state: “Select a town”.</li>
+      <li><b>Primary actions</b>“Get directions” (hand off to an external maps app) and “Add to compare” (side-by-side view of 2–3 towns on the Compare page).</li>
+    </ol>
+
+    <h3>Placeholder towns used in this wireframe</h3>
+    <ul>
+      <li>Names are real places in and around Kuching; positions and shapes are rough, schematic and not to scale.</li>
+      <li>Kota Samarahan is in Samarahan Division, not Kuching Division. Kept as a neighbouring area; confirm scope before build.</li>
+      <li>Confirm the final town list and boundaries against an official or OpenStreetMap source.</li>
+    </ul>
+
+    <h3>Out of scope for v1 (suggested)</h3>
+    <ul>
+      <li>Turn-by-turn routing (hand off to an external app instead).</li>
+      <li>User accounts / saved places: the avatar is a placeholder only.</li>
+      <li>Live data such as traffic or weather.</li>
+    </ul>
+  </section>
+
+  <div class="phone" aria-label="Mobile wireframe">
+    <div class="m-top">
+      <div class="search"><input type="search" placeholder="Search Kuching…" aria-label="Search (mobile)"></div>
+      <span style="width:32px;height:32px;border-radius:6px;background:var(--fill-2);display:grid;place-items:center">☰</span>
+    </div>
+    <div class="m-map">
+      <svg viewBox="150 150 500 520" preserveAspectRatio="xMidYMid slice" id="mMap" aria-hidden="true"></svg>
+      <div class="m-fab"><span>⧉</span><span>+</span><span>−</span><span>◎</span></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="m-chips">
+          <span class="chip" style="background:var(--ink);color:#fff">All</span><span class="chip">City</span><span class="chip">Suburban</span><span class="chip">Outer</span>
+        </div>
+        <b id="mName" style="font-size:16px">Select a town</b>
+        <div style="font-size:12px;color:var(--ink-3)">Drag up for details · list of towns below</div>
+        <div class="stats" style="margin-top:10px">
+          <div class="stat"><small>Population</small><b>—</b></div>
+          <div class="stat"><small>Distance</small><b>—</b></div>
+        </div>
+        <div class="actions"><button class="btn primary" type="button">Directions</button><button class="btn" type="button">Compare</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Schematic placeholder shapes only. Relative positions are approximate; not real boundaries.
+  const towns = [
+    { id: "kch-n",  name: "Kuching North (Petra Jaya)", type: "city",   parent: "Kuching District",
+      d: "M330 300 L470 270 L520 330 L470 400 L360 420 L320 360 Z", lx: 345, ly: 350 },
+    { id: "kch-s",  name: "Kuching South",              type: "city",   parent: "Kuching District",
+      d: "M360 420 L470 400 L530 450 L500 520 L390 530 L340 470 Z", lx: 385, ly: 470 },
+    { id: "padawan",name: "Padawan",                    type: "suburb", parent: "Kuching District",
+      d: "M390 530 L500 520 L560 600 L520 680 L380 690 L330 600 Z", lx: 405, ly: 610 },
+    { id: "batukawa",name:"Batu Kawa",                  type: "suburb", parent: "Kuching District",
+      d: "M230 420 L320 360 L360 420 L340 470 L390 530 L330 600 L300 520 L220 500 Z", lx: 262, ly: 412 },
+    { id: "matang", name: "Matang",                     type: "suburb", parent: "Kuching District",
+      d: "M170 280 L330 300 L320 360 L230 420 L150 380 Z", lx: 190, ly: 340 },
+    { id: "santubong",name:"Santubong",                 type: "outer",  parent: "Kuching District",
+      d: "M330 150 L450 140 L470 270 L330 300 L300 210 Z", lx: 340, ly: 225 },
+    { id: "bako",   name: "Bako",                       type: "outer",  parent: "Kuching District",
+      d: "M450 140 L600 135 L620 230 L520 330 L470 270 Z", lx: 505, ly: 200 },
+    { id: "samarahan",name:"Kota Samarahan*",           type: "outer",  parent: "Samarahan Division (neighbouring)",
+      d: "M520 330 L620 230 L760 280 L760 470 L530 450 L470 400 Z", lx: 610, ly: 380 },
+    { id: "bau",    name: "Bau",                        type: "outer",  parent: "Bau District",
+      d: "M40 470 L220 500 L300 520 L330 600 L380 690 L40 690 Z", lx: 120, ly: 600 },
+    { id: "lundu",  name: "Lundu",                      type: "outer",  parent: "Lundu District",
+      d: "M0 160 L170 140 L300 210 L330 300 L170 280 L150 380 L230 420 L40 470 L0 470 Z", lx: 40, ly: 300 }
+  ];
+  const pois = [[440,320],[470,495],[390,265],[560,180],[300,420],[475,650]];
+
+  const NS = "http://www.w3.org/2000/svg";
+  const regionsG = document.getElementById("regions");
+  const poisG = document.getElementById("pois");
+  const list = document.getElementById("townList");
+  const mMap = document.getElementById("mMap");
+  let selected = null;
+
+  function drawRegions(target, withLabels, clickable) {
+    const sea = document.createElementNS(NS, "path");
+    if (target === mMap) {
+      sea.setAttribute("class", "sea");
+      sea.setAttribute("d", "M0 0 H800 V120 C 650 150, 520 90, 400 130 C 280 165, 150 110, 0 150 Z");
+      target.appendChild(sea);
+    }
+    towns.forEach(t => {
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", t.d);
+      p.setAttribute("class", "region");
+      p.dataset.id = t.id;
+      if (clickable) {
+        p.setAttribute("tabindex", "0");
+        p.setAttribute("role", "button");
+        p.setAttribute("aria-label", t.name);
+        p.addEventListener("click", () => select(t.id));
+        p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(t.id); } });
+      } else {
+        p.addEventListener("click", () => select(t.id));
+      }
+      target.appendChild(p);
+      if (withLabels) {
+        const l = document.createElementNS(NS, "text");
+        l.setAttribute("x", t.lx); l.setAttribute("y", t.ly);
+        l.setAttribute("class", "region-label");
+        l.textContent = t.name;
+        target.appendChild(l);
+      }
+    });
+  }
+  drawRegions(regionsG, true, true);
+  drawRegions(mMap, false, false);
+  const river = document.createElementNS(NS, "path");
+  river.setAttribute("class", "river");
+  river.setAttribute("d", "M90 560 C 200 520, 260 470, 340 440 S 470 400, 520 330 S 600 200, 640 120");
+  mMap.appendChild(river);
+
+  pois.forEach(([x, y]) => {
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 6); c.setAttribute("class", "poi");
+    poisG.appendChild(c);
+  });
+  document.getElementById("poiToggle").addEventListener("change", e => {
+    poisG.style.display = e.target.checked ? "" : "none";
+  });
+
+  const typeLabel = { city: "City", suburb: "Suburban", outer: "Outer district" };
+  function renderList(filter) {
+    list.innerHTML = "";
+    towns.filter(t => filter === "all" || t.type === filter)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(t => {
+        const li = document.createElement("li");
+        li.innerHTML = `<button type="button" role="option" aria-selected="${t.id === selected}" data-id="${t.id}">
+          <span class="thumb" aria-hidden="true"></span>
+          <span><span class="town-name">${t.name}</span><span class="town-meta">${typeLabel[t.type]} · ${t.parent}</span></span>
+        </button>`;
+        const btn = li.querySelector("button");
+        btn.addEventListener("click", () => select(t.id));
+        btn.addEventListener("mouseenter", () => hover(t.id, true));
+        btn.addEventListener("mouseleave", () => hover(t.id, false));
+        list.appendChild(li);
+      });
+  }
+
+  function hover(id, on) {
+    document.querySelectorAll(`.region[data-id="${id}"]`).forEach(p => p.style.fill = on && id !== selected ? "#d2d6da" : "");
+  }
+
+  function select(id) {
+    selected = id;
+    const t = towns.find(x => x.id === id);
+    document.querySelectorAll(".region").forEach(p => p.classList.toggle("selected", p.dataset.id === id));
+    document.querySelectorAll("#townList button").forEach(b => b.setAttribute("aria-selected", b.dataset.id === id));
+    document.getElementById("dName").textContent = t.name;
+    document.getElementById("dCrumb").textContent = `${t.parent} › ${t.name}`;
+    document.getElementById("mName").textContent = t.name;
+  }
+
+  document.getElementById("areaChips").addEventListener("click", e => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    document.querySelectorAll("#areaChips .chip").forEach(c => c.setAttribute("aria-pressed", c === chip));
+    renderList(chip.dataset.area);
+  });
+
+  document.getElementById("map").addEventListener("mousemove", e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    document.getElementById("coords").textContent = `Cursor: x ${Math.round(e.clientX - r.left)}, y ${Math.round(e.clientY - r.top)} (px, placeholder for lat/long)`;
+  });
+
+  const toggle = document.getElementById("toggleNotes");
+  toggle.addEventListener("click", () => {
+    const hidden = document.body.classList.toggle("hide-notes");
+    toggle.textContent = hidden ? "Show annotations" : "Hide annotations";
+    toggle.setAttribute("aria-pressed", String(!hidden));
+  });
+
+  renderList("all");
+</script>
+</body>
+</html>
