@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Explore maps of towns and areas across Kuching, Sarawak.">
+  <meta name="theme-color" content="#0f4c45">
+  <title>Kuching Town Explorer — Maps of towns across Kuching</title>
+  <style>
+    :root {
+      --brand: #0f4c45;
+      --brand-2: #16695f;
+      --brand-tint: #e3f1ee;
+      --accent: #e8833a;
+      --ink: #1b2422;
+      --ink-2: #4b5755;
+      --ink-3: #7c8785;
+      --line: #dde3e1;
+      --surface: #ffffff;
+      --surface-2: #f5f7f6;
+      --map-bg: #eef2ef;
+      --land: #dfe7e2;
+      --land-hover: #cfdcd4;
+      --land-stroke: #a4b4ab;
+      --water: #c8dbe3;
+      --sel: #bfe3da;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 2px rgba(16, 40, 36, .06), 0 4px 16px rgba(16, 40, 36, .08);
+      --header-h: 64px;
+      --sidebar-w: 300px;
+      --detail-w: 360px;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--surface-2); font-size: 15px; line-height: 1.45; overflow: hidden; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ---------- App shell ---------- */
+    .app { height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      background: var(--brand); color: #fff;
+      display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 24px;
+      padding: 10px 20px; min-height: var(--header-h); position: relative; z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; flex: none; }
+    .brand-text h1 { margin: 0; font-size: 18px; line-height: 1.15; letter-spacing: -.01em; }
+    .brand-text p { margin: 2px 0 0; font-size: 12px; opacity: .75; }
+
+    .main-nav ul { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
+    .main-nav a { display: block; color: rgba(255,255,255,.8); text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+    .main-nav a:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .main-nav a[aria-current="page"] { background: rgba(255,255,255,.16); color: #fff; font-weight: 600; }
+
+    .search { position: relative; justify-self: end; width: 100%; max-width: 420px; }
+    .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: .7; pointer-events: none; }
+    .search input {
+      width: 100%; height: 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.12); color: #fff; padding: 0 16px 0 38px;
+    }
+    .search input::placeholder { color: rgba(255,255,255,.7); }
+    .search input:focus { background: #fff; color: var(--ink); outline: none; box-shadow: 0 0 0 3px var(--accent); }
+    .search input:focus::placeholder { color: var(--ink-3); }
+    .search:focus-within svg { color: var(--ink-2); }
+    .suggest {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--surface); color: var(--ink);
+      border-radius: var(--radius-sm); box-shadow: var(--shadow); list-style: none; margin: 0; padding: 6px; display: none; z-index: 40;
+    }
+    .suggest.open { display: block; }
+    .suggest button { width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; }
+    .suggest button:hover, .suggest button.active { background: var(--brand-tint); }
+    .suggest small { color: var(--ink-3); display: block; font-size: 12px; }
+
+    .icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; }
+    .menu-btn { display: none; }
+
+    /* ---------- Body layout ---------- */
+    .layout { display: grid; grid-template-columns: var(--sidebar-w) 1fr var(--detail-w); min-height: 0; position: relative; }
+
+    /* Sidebar: filters + list */
+    .sidebar { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+    .sheet-handle { display: none; }
+    .sb-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+    .sb-head h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); display: flex; justify-content: space-between; }
+    .sb-head h2 span { text-transform: none; letter-spacing: 0; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; white-space: nowrap; }
+    .chip:hover { border-color: var(--brand-2); }
+    .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .sort { margin-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+    .sort select { flex: 1; height: 34px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); padding: 0 8px; }
+
+    .town-list { list-style: none; margin: 0; padding: 8px; overflow: auto; flex: 1; }
+    .town-list button {
+      width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+      background: none; border: 0; border-radius: var(--radius-sm); padding: 10px;
+    }
+    .town-list button:hover { background: var(--surface-2); }
+    .town-list button[aria-selected="true"] { background: var(--brand-tint); box-shadow: inset 3px 0 0 var(--brand); }
+    .town-dot { width: 40px; height: 40px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--brand); background: var(--brand-tint); }
+    .town-name { display: block; font-weight: 600; }
+    .town-meta { display: block; font-size: 12.5px; color: var(--ink-3); }
+    .empty { padding: 24px 16px; color: var(--ink-3); text-align: center; }
+
+    /* Map */
+    .map-wrap { position: relative; background: var(--map-bg); min-height: 0; overflow: hidden; touch-action: none; }
+    #map { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+    #map.dragging { cursor: grabbing; }
+    .sea { fill: var(--water); }
+    .region { fill: var(--land); stroke: var(--land-stroke); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill .15s; }
+    .region:hover, .region.hover { fill: var(--land-hover); }
+    .region.selected { fill: var(--sel); stroke: var(--brand); stroke-width: 3; }
+    .region:focus { outline: none; }
+    .region:focus-visible { stroke: var(--accent); stroke-width: 3; }
+    .river { fill: none; stroke: var(--water); stroke-width: 9; stroke-linecap: round; }
+    .label { font-size: var(--label-size, 13px); font-weight: 600; fill: var(--ink-2); paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: var(--label-halo, 3px); pointer-events: none; }
+    .label.water { font-weight: 400; font-style: italic; fill: #4f7280; }
+    .poi { fill: #fff; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+
+    .overlay { position: absolute; z-index: 5; }
+    .panel { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+    .layers { top: 16px; left: 16px; width: 210px; }
+    .layers summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .layers summary::-webkit-details-marker { display: none; }
+    .layers summary::after { content: "▾"; margin-left: auto; color: var(--ink-3); transition: transform .15s; }
+    .layers:not([open]) summary::after { transform: rotate(-90deg); }
+    .layers-body { padding: 0 14px 12px; }
+    .layers label { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 4px 0; }
+    .layers input { accent-color: var(--brand); width: 16px; height: 16px; }
+    .seg { display: flex; margin-top: 8px; background: var(--surface-2); border-radius: 8px; padding: 3px; }
+    .seg button { flex: 1; border: 0; background: none; border-radius: 6px; font-size: 12px; padding: 5px 0; color: var(--ink-2); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.1); font-weight: 600; }
+
+    .zoom { top: 16px; right: 16px; display: flex; flex-direction: column; overflow: hidden; }
+    .zoom button { width: 42px; height: 42px; border: 0; background: var(--surface); border-bottom: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); }
+    .zoom button:last-child { border-bottom: 0; }
+    .zoom button:hover { background: var(--surface-2); }
+
+    .notice { top: 16px; left: 242px; max-width: calc(100% - 242px - 74px); background: #fff7eb; color: #7a4a14; border: 1px solid #f3d3ac; border-radius: 999px; padding: 6px 8px 6px 14px; font-size: 12.5px; display: flex; gap: 8px; align-items: center; }
+    .notice button { border: 0; background: none; color: inherit; font-size: 16px; line-height: 1; padding: 0 4px; }
+
+    .legend { bottom: 16px; left: 16px; padding: 8px 14px; display: flex; gap: 14px; font-size: 12.5px; color: var(--ink-2); flex-wrap: wrap; }
+    .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+    .attribution { bottom: 16px; right: 16px; font-size: 11.5px; color: var(--ink-3); background: rgba(255,255,255,.85); padding: 4px 8px; border-radius: 6px; }
+
+    /* Detail */
+    .detail { background: var(--surface); border-left: 1px solid var(--line); overflow: auto; position: relative; }
+    .detail-close { display: none; position: absolute; top: 12px; right: 12px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.95); box-shadow: var(--shadow); font-size: 18px; }
+    .hero {
+      height: 168px; display: flex; align-items: flex-end; padding: 16px; color: #fff;
+      background: linear-gradient(160deg, var(--brand-2), var(--brand) 70%);
+      position: relative; overflow: hidden;
+    }
+    .hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.18) 0 60px, transparent 61px), radial-gradient(circle at 15% 110%, rgba(255,255,255,.1) 0 90px, transparent 91px); }
+    .hero span { position: relative; font-size: 12px; opacity: .85; border: 1px dashed rgba(255,255,255,.5); border-radius: 6px; padding: 2px 8px; }
+    .detail-body { padding: 18px 20px 24px; }
+    .crumb { font-size: 12.5px; color: var(--ink-3); margin: 0 0 4px; }
+    .detail h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+    .pill { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--brand); background: var(--brand-tint); border-radius: 999px; padding: 3px 10px; }
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 18px 0 16px; }
+    .tabs button { background: none; border: 0; padding: 10px 10px; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 14px; }
+    .tabs button[aria-selected="true"] { color: var(--brand); border-color: var(--brand); font-weight: 600; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .stat small { display: block; font-size: 12px; color: var(--ink-3); }
+    .stat b { font-size: 18px; }
+    .muted { color: var(--ink-3); font-size: 13.5px; }
+    .detail h3 { font-size: 14px; margin: 20px 0 6px; }
+    .poi-list { list-style: none; margin: 0; padding: 0; }
+    .poi-list li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .poi-ico { width: 30px; height: 30px; border-radius: 8px; background: #fdeedf; color: var(--accent); display: grid; place-items: center; flex: none; font-size: 14px; }
+    .poi-list em { margin-left: auto; font-style: normal; color: var(--ink-3); font-size: 13px; }
+    .actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn { flex: 1; height: 44px; border-radius: 10px; border: 1px solid var(--brand); background: var(--surface); color: var(--brand); font-weight: 600; }
+    .btn.primary { background: var(--brand); color: #fff; }
+    .btn:hover { filter: brightness(.96); }
+    .placeholder-state { padding: 48px 24px; text-align: center; color: var(--ink-3); }
+    .placeholder-state svg { color: var(--land-stroke); margin-bottom: 12px; }
+    .placeholder-state h2 { color: var(--ink); font-size: 18px; margin-bottom: 6px; }
+
+    /* ---------- Tablet: 768–1199 ---------- */
+    @media (max-width: 1199px) {
+      .site-header { grid-template-columns: auto 1fr auto; }
+      .main-nav { display: none; }
+      .menu-btn { display: grid; }
+      .main-nav.open {
+        display: block; position: absolute; top: 100%; right: 12px; background: var(--surface); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 8px; min-width: 200px;
+      }
+      .main-nav.open ul { flex-direction: column; }
+      .main-nav.open a { color: var(--ink); }
+      .main-nav.open a:hover { background: var(--surface-2); color: var(--ink); }
+      .main-nav.open a[aria-current="page"] { background: var(--brand-tint); color: var(--brand); }
+
+      .layout { grid-template-columns: var(--sidebar-w) 1fr; }
+      .detail {
+        position: absolute; top: 0; right: 0; bottom: 0; width: min(var(--detail-w), 90%); z-index: 20;
+        box-shadow: -8px 0 24px rgba(16,40,36,.15); transform: translateX(105%); transition: transform .25s ease;
+      }
+      .detail.open { transform: none; }
+      .detail-close { display: grid; place-items: center; }
+      .detail .placeholder-state { display: none; }
+    }
+
+    /* ---------- Mobile: < 768 ---------- */
+    @media (max-width: 767px) {
+      :root { --header-h: 56px; }
+      .site-header { grid-template-columns: 1fr auto; gap: 10px 12px; padding: 10px 14px 12px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .brand-text h1 { font-size: 17px; }
+      .brand-text p { display: none; }
+      .search { grid-column: 1 / -1; grid-row: 2; max-width: none; justify-self: stretch; }
+
+      .layout { grid-template-columns: 1fr; }
+      .map-wrap { grid-row: 1; }
+
+      /* Sidebar becomes a bottom sheet */
+      .sidebar {
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 15; border-right: 0;
+        border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(16,40,36,.15);
+        height: 72%; transform: translateY(calc(100% - 132px)); transition: transform .25s ease;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      .sidebar.expanded { transform: none; }
+      .sheet-handle { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; background: none; border: 0; padding: 8px 0 2px; font-size: 13px; color: var(--ink-2); }
+      .sheet-handle::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--line); }
+      .sb-head { padding: 6px 14px 12px; }
+      .sb-head h2 { display: none; }
+      .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .chips::-webkit-scrollbar { display: none; }
+      .sort { display: none; }
+      .sidebar.expanded .sort { display: flex; }
+
+      .layers { top: 12px; left: 12px; width: auto; max-width: 220px; }
+      .zoom { top: 12px; right: 12px; }
+      .zoom button { width: 40px; height: 40px; }
+      .notice { top: auto; left: 12px; bottom: 146px; font-size: 12px; max-width: calc(100% - 24px); }
+      .legend, .attribution { display: none; }
+
+      /* Detail becomes a full-height sheet over the map */
+      .detail {
+        position: absolute; left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 62%;
+        border-left: 0; border-radius: 18px 18px 0 0; transform: translateY(105%); z-index: 25;
+        box-shadow: 0 -8px 28px rgba(16,40,36,.2);
+      }
+      .detail.open { transform: none; }
+      .hero { height: 120px; border-radius: 18px 18px 0 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Kuching Town Explorer home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3Z"/><path d="M9 3v15M15 6v15"/></svg>
+      </span>
+      <span class="brand-text">
+        <h1>Kuching Town Explorer</h1>
+        <p>Maps of towns across Kuching, Sarawak</p>
+      </span>
+    </a>
+
+    <nav class="main-nav" id="mainNav" aria-label="Primary">
+      <ul>
+        <li><a href="#" aria-current="page">Map</a></li>
+        <li><a href="#">Towns</a></li>
+        <li><a href="#">Compare</a></li>
+        <li><a href="#">About the data</a></li>
+      </ul>
+    </nav>
+
+    <div class="search" role="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label class="sr-only" for="searchInput">Search towns</label>
+      <input id="searchInput" type="search" placeholder="Search a town…" autocomplete="off" aria-controls="suggest" aria-expanded="false">
+      <ul class="suggest" id="suggest" role="listbox" aria-label="Search suggestions"></ul>
+    </div>
+
+    <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </header>
+
+  <main class="layout">
+
+    <!-- Town list -->
+    <aside class="sidebar" id="sidebar" aria-label="Towns">
+      <button class="sheet-handle" id="sheetHandle" type="button" aria-expanded="false" aria-controls="sidebar">
+        <span id="sheetLabel">Show all towns</span>
+      </button>
+      <div class="sb-head">
+        <h2>Towns <span id="count"></span></h2>
+        <div class="chips" id="chips" role="group" aria-label="Filter by area type">
+          <button class="chip" type="button" aria-pressed="true" data-type="all">All</button>
+          <button class="chip" type="button" aria-pressed="false" data-type="city">City</button>
+          <button class="chip" type="button" aria-pressed="false" data-type="suburb">Suburban</button>
+          <button class="chip" type="button" aria-pressed="false" data-type="outer">Outer district</button>
+        </div>
+        <label class="sort">Sort
+          <select id="sort">
+            <option value="az">A–Z</option>
+            <option value="za">Z–A</option>
+            <option value="type">By area type</option>
+          </select>
+        </label>
+      </div>
+      <ul class="town-list" id="townList" role="listbox" aria-label="Town list"></ul>
+    </aside>
+
+    <!-- Map -->
+    <section class="map-wrap" aria-label="Map">
+      <svg id="map" viewBox="0 0 800 700" preserveAspectRatio="xMidYMid meet" role="application" aria-label="Schematic map of Kuching towns. Use the town list or Tab key to select a town.">
+        <rect x="-2000" y="-2000" width="4800" height="4700" fill="var(--map-bg)"/>
+        <path class="sea" d="M-2000 -2000 H2800 V120 C 650 150, 520 90, 400 130 C 280 165, 150 110, -2000 150 Z"/>
+        <g id="regions"></g>
+        <path class="river" id="river" d="M90 560 C 200 520, 260 470, 340 440 S 470 400, 520 330 S 600 200, 640 120"/>
+        <text class="label water" x="585" y="255">Sarawak River</text>
+        <text class="label water" x="330" y="80">South China Sea</text>
+        <g id="labels"></g>
+        <g id="pois"></g>
+      </svg>
+
+      <div class="overlay notice" id="notice" role="note">
+        Prototype: schematic shapes and placeholder figures
+        <button type="button" aria-label="Dismiss notice" id="noticeClose">×</button>
+      </div>
+
+      <details class="overlay panel layers" id="layers">
+        <summary>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+          Layers
+        </summary>
+        <div class="layers-body">
+          <label><input type="checkbox" checked data-layer="labels"> Town names</label>
+          <label><input type="checkbox" checked data-layer="pois"> Landmarks</label>
+          <label><input type="checkbox" checked data-layer="river"> Rivers</label>
+          <div class="seg" role="group" aria-label="Base map">
+            <button type="button" aria-pressed="true">Street</button>
+            <button type="button" aria-pressed="false">Satellite</button>
+            <button type="button" aria-pressed="false">Terrain</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="overlay panel zoom" role="group" aria-label="Map controls">
+        <button type="button" id="zoomIn" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" id="zoomOut" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="zoomReset" aria-label="Show all of Kuching"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+
+      <div class="overlay panel legend" aria-label="Legend">
+        <span><i class="sw" style="background:var(--sel);border:1.5px solid var(--brand)"></i>Selected</span>
+        <span><i class="sw" style="background:var(--land);border:1px solid var(--land-stroke)"></i>Town area</span>
+        <span><i class="sw" style="background:var(--water)"></i>Water</span>
+        <span><i class="sw" style="background:#fff;border:2px solid var(--accent);border-radius:50%"></i>Landmark</span>
+      </div>
+      <div class="overlay attribution">Map data: &lt;source &amp; licence&gt;</div>
+
+    </section>
+
+    <!-- Detail -->
+    <aside class="detail" id="detail" aria-label="Town details" aria-live="polite">
+      <button class="detail-close" id="detailClose" type="button" aria-label="Close details">×</button>
+      <div id="detailContent">
+        <div class="placeholder-state">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          <h2>Select a town</h2>
+          <p>Choose a town on the map or from the list to see its details.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+  // Schematic placeholder shapes. Relative positions are approximate, not real boundaries.
+  // Figures are deliberately left as "—" until filled from a verified source.
+  const towns = [
+    { id: "kch-n", name: "Kuching North (Petra Jaya)", type: "city", parent: "Kuching District",
+      d: "M330 300 L470 270 L520 330 L470 400 L360 420 L320 360 Z", lx: 345, ly: 350 },
+    { id: "kch-s", name: "Kuching South", type: "city", parent: "Kuching District",
+      d: "M360 420 L470 400 L530 450 L500 520 L390 530 L340 470 Z", lx: 385, ly: 470 },
+    { id: "padawan", name: "Padawan", type: "suburb", parent: "Kuching District",
+      d: "M390 530 L500 520 L560 600 L520 680 L380 690 L330 600 Z", lx: 405, ly: 610 },
+    { id: "batukawa", name: "Batu Kawa", type: "suburb", parent: "Kuching District",
+      d: "M230 420 L320 360 L360 420 L340 470 L390 530 L330 600 L300 520 L220 500 Z", lx: 262, ly: 412 },
+    { id: "matang", name: "Matang", type: "suburb", parent: "Kuching District",
+      d: "M170 280 L330 300 L320 360 L230 420 L150 380 Z", lx: 195, ly: 340 },
+    { id: "santubong", name: "Santubong", type: "outer", parent: "Kuching District",
+      d: "M330 150 L450 140 L470 270 L330 300 L300 210 Z", lx: 345, ly: 225 },
+    { id: "bako", name: "Bako", type: "outer", parent: "Kuching District",
+      d: "M450 140 L600 135 L620 230 L520 330 L470 270 Z", lx: 505, ly: 200 },
+    { id: "samarahan", name: "Kota Samarahan", type: "outer", parent: "Samarahan Division (neighbouring)",
+      d: "M520 330 L620 230 L760 280 L760 470 L530 450 L470 400 Z", lx: 610, ly: 380 },
+    { id: "bau", name: "Bau", type: "outer", parent: "Bau District",
+      d: "M40 470 L220 500 L300 520 L330 600 L380 690 L40 690 Z", lx: 120, ly: 600 },
+    { id: "lundu", name: "Lundu", type: "outer", parent: "Lundu District",
+      d: "M0 160 L170 140 L300 210 L330 300 L170 280 L150 380 L230 420 L40 470 L0 470 Z", lx: 40, ly: 300 }
+  ];
+  const pois = [[440,320],[470,495],[390,265],[560,180],[300,420],[475,650]];
+  const typeLabel = { city: "City", suburb: "Suburban", outer: "Outer district" };
+  const typeOrder = { city: 0, suburb: 1, outer: 2 };
+
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = id => document.getElementById(id);
+  const svg = $("map"), list = $("townList"), sidebar = $("sidebar"), detail = $("detail");
+  const mqMobile = matchMedia("(max-width: 767px)");
+  const mqTablet = matchMedia("(max-width: 1199px)");
+  let selected = null, filter = "all";
+
+  // ---------- Draw map ----------
+  towns.forEach(t => {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", t.d);
+    p.setAttribute("class", "region");
+    p.setAttribute("tabindex", "0");
+    p.setAttribute("role", "button");
+    p.setAttribute("aria-label", t.name);
+    p.dataset.id = t.id;
+    p.addEventListener("click", e => { if (!moved) select(t.id); });
+    p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(t.id); } });
+    p.addEventListener("mouseenter", () => hoverRow(t.id, true));
+    p.addEventListener("mouseleave", () => hoverRow(t.id, false));
+    $("regions").appendChild(p);
+
+    const l = document.createElementNS(NS, "text");
+    l.setAttribute("x", t.lx); l.setAttribute("y", t.ly);
+    l.setAttribute("class", "label");
+    l.textContent = t.name;
+    $("labels").appendChild(l);
+  });
+  pois.forEach(([x, y]) => {
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 6); c.setAttribute("class", "poi");
+    $("pois").appendChild(c);
+  });
+
+  // ---------- Zoom & pan (viewBox based, so the map scales to any screen) ----------
+  const HOME = { x: 0, y: 40, w: 800, h: 660 };
+  let vb = { ...HOME }, anim = null;
+  const applyVB = () => {
+    svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+    const k = vb.w / HOME.w;
+    svg.style.setProperty("--label-size", `${13 * k}px`);
+    svg.style.setProperty("--label-halo", `${3 * k}px`);
+    $("pois").querySelectorAll("circle").forEach(c => c.setAttribute("r", 6 * k));
+  };
+  applyVB();
+
+  function animateTo(target, ms = 350) {
+    cancelAnimationFrame(anim);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { vb = { ...target }; return applyVB(); }
+    const from = { ...vb }, t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      for (const key of ["x", "y", "w", "h"]) vb[key] = from[key] + (target[key] - from[key]) * e;
+      applyVB();
+      if (k < 1) anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
+  }
+  function zoomBy(f, cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2, animate = true) {
+    const w = Math.min(1600, Math.max(120, vb.w * f)), h = w * (vb.h / vb.w), s = w / vb.w;
+    const target = { x: cx - (cx - vb.x) * s, y: cy - (cy - vb.y) * s, w, h };
+    animate ? animateTo(target, 200) : (vb = target, applyVB());
+  }
+  $("zoomIn").onclick = () => zoomBy(0.75);
+  $("zoomOut").onclick = () => zoomBy(1 / 0.75);
+  $("zoomReset").onclick = () => animateTo(homeView());
+
+  function svgPoint(clientX, clientY) {
+    const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  svg.addEventListener("wheel", e => {
+    e.preventDefault();
+    const p = svgPoint(e.clientX, e.clientY);
+    zoomBy(e.deltaY > 0 ? 1.1 : 1 / 1.1, p.x, p.y, false);
+  }, { passive: false });
+
+  // Pointer drag to pan, two-finger pinch to zoom
+  const pointers = new Map();
+  let start = null, moved = false, pinch = null;
+  svg.addEventListener("pointerdown", e => {
+    pointers.set(e.pointerId, e);
+    svg.setPointerCapture(e.pointerId);
+    moved = false;
+    cancelAnimationFrame(anim);
+    if (pointers.size === 1) start = { x: e.clientX, y: e.clientY, vb: { ...vb } };
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), w: vb.w };
+    }
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, e);
+    if (pointers.size === 2 && pinch) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const mid = svgPoint((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+      zoomBy((pinch.w * pinch.d / d) / vb.w, mid.x, mid.y, false);
+      moved = true;
+      return;
+    }
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.hypot(dx, dy) > 4) { moved = true; svg.classList.add("dragging"); }
+    if (!moved) return;
+    const scale = start.vb.w / svg.getBoundingClientRect().width;
+    const r = svg.getBoundingClientRect(), sy = start.vb.h / r.height;
+    const s = Math.max(scale, sy); // meet: larger ratio applies
+    vb.x = start.vb.x - dx * s; vb.y = start.vb.y - dy * s; applyVB();
+  });
+  const endPointer = e => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (pointers.size === 0) { start = null; svg.classList.remove("dragging"); setTimeout(() => moved = false, 0); }
+  };
+  svg.addEventListener("pointerup", endPointer);
+  svg.addEventListener("pointercancel", endPointer);
+
+  // Fit a town into the part of the map not covered by the detail panel
+  function fitTo(id) {
+    const b = svg.querySelector(`.region[data-id="${id}"]`).getBBox();
+    const r = svg.getBoundingClientRect();
+    const vis = { l: 0, t: 0, w: r.width, h: r.height };
+    if (mqMobile.matches) vis.h = Math.max(120, r.height - detail.offsetHeight);
+    else if (mqTablet.matches) vis.w = Math.max(160, r.width - detail.offsetWidth);
+    const pad = Math.max(b.width, b.height) * 0.35 + 30;
+    const s = Math.max((b.width + pad * 2) / vis.w, (b.height + pad * 2) / vis.h);
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    animateTo({ x: cx - (vis.l + vis.w / 2) * s, y: cy - (vis.t + vis.h / 2) * s, w: r.width * s, h: r.height * s });
+  }
+
+  // Whole-area view sized to the screen, so portrait phones are not mostly sea
+  function homeView() {
+    const r = svg.getBoundingClientRect();
+    const land = { x: 0, y: 130, w: 780, h: 565 };
+    const visH = mqMobile.matches ? r.height - 132 : r.height; // minus the peeking bottom sheet
+    const s = Math.max(land.w / r.width, land.h / visH);
+    return { x: land.x + land.w / 2 - (r.width / 2) * s, y: land.y + land.h / 2 - (visH / 2) * s, w: r.width * s, h: r.height * s };
+  }
+
+  // ---------- List ----------
+  function renderList() {
+    const sort = $("sort").value;
+    const items = towns.filter(t => filter === "all" || t.type === filter).sort((a, b) =>
+      sort === "za" ? b.name.localeCompare(a.name)
+      : sort === "type" ? (typeOrder[a.type] - typeOrder[b.type]) || a.name.localeCompare(b.name)
+      : a.name.localeCompare(b.name));
+    $("count").textContent = `${items.length} of ${towns.length}`;
+    list.innerHTML = "";
+    if (!items.length) { list.innerHTML = '<li class="empty">No towns match this filter.</li>'; return; }
+    items.forEach(t => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.setAttribute("role", "option"); btn.dataset.id = t.id;
+      btn.setAttribute("aria-selected", String(t.id === selected));
+      btn.innerHTML = `<span class="town-dot" aria-hidden="true">${t.name[0]}</span>
+        <span><span class="town-name"></span><span class="town-meta"></span></span>`;
+      btn.querySelector(".town-name").textContent = t.name;
+      btn.querySelector(".town-meta").textContent = `${typeLabel[t.type]} · ${t.parent}`;
+      btn.addEventListener("click", () => select(t.id));
+      btn.addEventListener("mouseenter", () => hoverRegion(t.id, true));
+      btn.addEventListener("mouseleave", () => hoverRegion(t.id, false));
+      li.appendChild(btn); list.appendChild(li);
+    });
+  }
+  const hoverRegion = (id, on) => svg.querySelector(`.region[data-id="${id}"]`)?.classList.toggle("hover", on);
+  const hoverRow = (id, on) => list.querySelector(`button[data-id="${id}"]`)?.classList.toggle("hover", on);
+
+  $("chips").addEventListener("click", e => {
+    const chip = e.target.closest(".chip"); if (!chip) return;
+    filter = chip.dataset.type;
+    $("chips").querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+    renderList();
+  });
+  $("sort").addEventListener("change", renderList);
+
+  // ---------- Selection & detail ----------
+  function select(id) {
+    selected = id;
+    const t = towns.find(x => x.id === id);
+    svg.querySelectorAll(".region").forEach(p => p.classList.toggle("selected", p.dataset.id === id));
+    list.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.id === id)));
+    $("detailContent").innerHTML = `
+      <div class="hero"><span>Town photo</span></div>
+      <div class="detail-body">
+        <p class="crumb"></p>
+        <h2></h2>
+        <span class="pill"></span>
+        <div class="tabs" role="tablist">
+          <button role="tab" type="button" aria-selected="true">Overview</button>
+          <button role="tab" type="button" aria-selected="false">Places</button>
+          <button role="tab" type="button" aria-selected="false">Getting there</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><small>Area (km²)</small><b>—</b></div>
+          <div class="stat"><small>Population</small><b>—</b></div>
+          <div class="stat"><small>Local authority</small><b>—</b></div>
+          <div class="stat"><small>To city centre</small><b>—</b></div>
+        </div>
+        <p class="muted">Short description of the town goes here, from a verified source.</p>
+        <h3>Places of interest</h3>
+        <ul class="poi-list">
+          <li><span class="poi-ico">★</span>Landmark name<em>— km</em></li>
+          <li><span class="poi-ico">◆</span>Market or food spot<em>— km</em></li>
+          <li><span class="poi-ico">▲</span>Park or nature site<em>— km</em></li>
+        </ul>
+        <div class="actions">
+          <button class="btn primary" type="button">Get directions</button>
+          <button class="btn" type="button">Add to compare</button>
+        </div>
+      </div>`;
+    const c = $("detailContent");
+    c.querySelector(".crumb").textContent = `${t.parent} › ${t.name}`;
+    c.querySelector("h2").textContent = t.name;
+    c.querySelector(".pill").textContent = typeLabel[t.type];
+    c.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () =>
+      c.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", String(x === b)))));
+    openDetail();
+    setSheet(false);
+    fitTo(id);
+  }
+  function openDetail() {
+    detail.classList.add("open");
+  }
+  function closeDetail() {
+    detail.classList.remove("open");
+  }
+  $("detailClose").onclick = closeDetail;
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDetail(); closeSuggest(); setSheet(false); } });
+
+  // ---------- Mobile bottom sheet ----------
+  function setSheet(open) {
+    sidebar.classList.toggle("expanded", open);
+    $("sheetHandle").setAttribute("aria-expanded", String(open));
+    $("sheetLabel").textContent = open ? "Show map" : "Show all towns";
+  }
+  $("sheetHandle").onclick = () => setSheet(!sidebar.classList.contains("expanded"));
+
+  // ---------- Header menu ----------
+  $("menuBtn").onclick = () => {
+    const open = $("mainNav").classList.toggle("open");
+    $("menuBtn").setAttribute("aria-expanded", String(open));
+  };
+
+  // ---------- Search with suggestions ----------
+  const input = $("searchInput"), suggest = $("suggest");
+  let active = -1, matches = [];
+  function closeSuggest() { suggest.classList.remove("open"); input.setAttribute("aria-expanded", "false"); active = -1; }
+  function renderSuggest() {
+    const q = input.value.trim().toLowerCase();
+    matches = q ? towns.filter(t => t.name.toLowerCase().includes(q)) : [];
+    suggest.innerHTML = "";
+    if (!q) return closeSuggest();
+    if (!matches.length) suggest.innerHTML = '<li class="empty">No matching town</li>';
+    matches.forEach((t, i) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button"; b.setAttribute("role", "option");
+      b.className = i === active ? "active" : "";
+      b.innerHTML = `<span></span><small></small>`;
+      b.querySelector("span").textContent = t.name;
+      b.querySelector("small").textContent = `${typeLabel[t.type]} · ${t.parent}`;
+      b.addEventListener("mousedown", e => { e.preventDefault(); pick(t); });
+      li.appendChild(b); suggest.appendChild(li);
+    });
+    suggest.classList.add("open"); input.setAttribute("aria-expanded", "true");
+  }
+  function pick(t) { input.value = t.name; closeSuggest(); input.blur(); select(t.id); }
+  input.addEventListener("input", () => { active = -1; renderSuggest(); });
+  input.addEventListener("blur", () => setTimeout(closeSuggest, 100));
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" && matches.length) { e.preventDefault(); active = (active + 1) % matches.length; renderSuggest(); }
+    if (e.key === "ArrowUp" && matches.length) { e.preventDefault(); active = (active - 1 + matches.length) % matches.length; renderSuggest(); }
+    if (e.key === "Enter" && matches.length) { e.preventDefault(); pick(matches[Math.max(active, 0)]); }
+  });
+
+  // ---------- Layers & misc ----------
+  document.querySelectorAll("[data-layer]").forEach(cb =>
+    cb.addEventListener("change", () => { $(cb.dataset.layer).style.display = cb.checked ? "" : "none"; }));
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () =>
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)))));
+  $("noticeClose").onclick = () => $("notice").remove();
+
+  // Layers panel starts collapsed on small screens
+  if (mqMobile.matches) $("layers").removeAttribute("open"); else $("layers").setAttribute("open", "");
+  mqMobile.addEventListener("change", () => { if (!mqMobile.matches) setSheet(false); });
+  mqTablet.addEventListener("change", () => { if (!mqTablet.matches) $("mainNav").classList.remove("open"); });
+
+  renderList();
+  vb = homeView(); applyVB();
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => selected ? fitTo(selected) : animateTo(homeView()), 150); });
+</script>
+</body>
+</html>
