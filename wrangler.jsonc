@@ -1,5 +1,5 @@
 {
-  "name": "training",
+  "name": "vibecoding-training",
   "compatibility_date": "2026-12-08",
   // `wrangler deploy` runs this first, so Cloudflare's Git builds and the
   // GitHub Actions workflow both deploy a fresh Vite build.
